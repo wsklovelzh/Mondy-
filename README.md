@@ -63,6 +63,47 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 只添加你信任的 Markdown 内容；文章中的 HTML 会在构建时保留。网站没有在线投稿或登录功能。
 
+## 写一条个人区域记录
+
+「个人区域」按地方分区，一个地方一个分区，用来放照片和随笔。它和学习记录分开：学习记录按时间排队，个人区域先进城市。
+
+1. 在 `content/personal/areas.json` 里加一个分区，键名会成为链接，例如 `qingdao`：
+
+   ```json
+   "qingdao": {
+     "name": "青岛",
+     "caption": "崂山 · 玉兰 · 山门外的风",
+     "intro": "分区页顶部的一句话。",
+     "cover": "qingdao/laoshan-wish.jpg"
+   }
+   ```
+
+2. 把照片放进 `assets/图片目录/`，同时准备一张小图：`名字.jpg` 和 `名字-thumb.jpg`（卡片和列表用小图）。`cover` 写相对 `assets/` 的路径。
+3. 在 `content/personal/` 新建 `YYYY-MM-DD-english-slug.md`：
+
+   ```markdown
+   ---
+   {
+     "title": "把心愿挂在崂山上",
+     "summary": "一句话概括这次记录。",
+     "area": "qingdao",
+     "cover": "qingdao/laoshan-wish.jpg",
+     "tags": ["崂山", "玉兰"]
+   }
+   ---
+   ```
+
+   `area` 必须是 `areas.json` 里已有的键。正文里用 `<figure>` 包图片，可以带图注：
+
+   ```html
+   <figure>
+     <img src="../assets/qingdao/laoshan-wish.jpg" alt="说明" width="1500" height="1125">
+     <figcaption>图注。</figcaption>
+   </figure>
+   ```
+
+构建后会自动生成 `personal.html`（所有分区）、`areas/分区.html`（分区内记录）和 `personal/文章.html`。
+
 ## 修改站点信息
 
 编辑 `site.json` 中的站名、作者、简介和 GitHub 地址。界面样式在 `assets/css/style.css`，搜索与筛选在 `assets/js/app.js`。

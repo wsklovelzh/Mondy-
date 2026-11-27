@@ -48,6 +48,19 @@ class WebsiteTests(unittest.TestCase):
                 self.assertIn('<article class="prose">', page)
                 self.assertIn('返回学习记录', page)
 
+    def test_personal_area_pages_are_generated(self):
+        index = (OUT / "personal.html").read_text(encoding="utf-8")
+        self.assertIn('个人区域', index)
+        self.assertIn('areas/qingdao.html', index)
+        area = (OUT / "areas/qingdao.html").read_text(encoding="utf-8")
+        self.assertIn('崂山', area)
+        for source in (ROOT / "content" / "personal").glob("*.md"):
+            with self.subTest(source=source.name):
+                page = (OUT / "personal" / f"{source.stem}.html").read_text(encoding="utf-8")
+                self.assertIn('<article class="prose">', page)
+                self.assertIn('返回青岛', page)
+                self.assertIn('<figure>', page)
+
 
 if __name__ == "__main__":
     unittest.main()
