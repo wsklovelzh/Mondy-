@@ -1,4 +1,6 @@
 """Check rendered public pages, Markdown output, and portable internal links."""
+import json
+import re
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -14,6 +16,12 @@ class Links(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         self.targets.extend(value for key, value in attrs if key in ("href", "src") and value)
+
+
+def section_of_source(path):
+    source = path.read_text(encoding="utf-8-sig")
+    meta = json.loads(re.fullmatch(r"---\n(.*?)\n---\n(.*)", source, re.S).group(1))
+    return "projects" if meta.get("kind") == "项目" else "notes"
 
 
 class WebsiteTests(unittest.TestCase):
@@ -35,18 +43,42 @@ class WebsiteTests(unittest.TestCase):
                     self.assertTrue(resolved.is_relative_to(OUT.resolve()))
                     self.assertTrue(resolved.exists(), f"链接目标不存在：{target}")
 
+    def test_home_is_a_personal_intro_with_three_sections(self):
+        page = (OUT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('关于我', page)
+        self.assertIn('研 0', page)
+        for name in ("notes.html", "projects.html", "personal.html"):
+            self.assertIn(name, page)
+        self.assertNotIn('class="entry"', page, "首页应该只放个人介绍和入口，不再堆文章列表")
+
+    def test_each_section_has_its_own_page(self):
+        notes = (OUT / "notes.html").read_text(encoding="utf-8")
+        projects = (OUT / "projects.html").read_text(encoding="utf-8")
+        self.assertIn('学习笔记', notes)
+        self.assertIn('2026-11-27-start-here.html', notes)
+        self.assertIn('项目记录', projects)
+        self.assertIn('2026-11-27-mecanum-kinematics.html', projects)
+        self.assertNotIn('mecanum-kinematics', notes, "项目不应该出现在学习笔记页")
+        self.assertNotIn('start-here', projects, "笔记不应该出现在项目记录页")
+
+    def test_navigation_and_about_page(self):
+        page = (OUT / "about.html").read_text(encoding="utf-8")
+        self.assertIn('关于博客', page)
+        for name in ("notes.html", "projects.html", "personal.html", "about.html"):
+            self.assertIn(f'href="./{name}"', page)
+
     def test_markdown_renders_code_and_tables(self):
         page = (OUT / "notes/2026-11-27-start-here.html").read_text(encoding="utf-8")
         self.assertIn('<code class="language-python">', page)
         self.assertIn('<table>', page)
-        self.assertIn('不代表 Mondy 的实际学习经历', page)
+        self.assertIn('不代表 Mondy 的实际经历', page)
 
     def test_each_markdown_record_gets_a_readable_page(self):
         for source in (ROOT / "content").glob("*.md"):
             with self.subTest(source=source.name):
-                page = (OUT / "notes" / f"{source.stem}.html").read_text(encoding="utf-8")
+                page = (OUT / section_of_source(source) / f"{source.stem}.html").read_text(encoding="utf-8")
                 self.assertIn('<article class="prose">', page)
-                self.assertIn('返回学习记录', page)
+                self.assertIn('返回', page)
 
     def test_personal_area_pages_are_generated(self):
         index = (OUT / "personal.html").read_text(encoding="utf-8")
@@ -61,9 +93,8 @@ class WebsiteTests(unittest.TestCase):
                 self.assertIn('返回青岛', page)
                 self.assertIn('<figure>', page)
 
-
     def test_math_article_keeps_latex_and_loads_katex(self):
-        page = (OUT / "notes/2026-11-27-mecanum-kinematics.html").read_text(encoding="utf-8")
+        page = (OUT / "projects/2026-11-27-mecanum-kinematics.html").read_text(encoding="utf-8")
         self.assertIn('assets/katex/katex.min.css', page)
         self.assertIn('assets/katex/auto-render.min.js', page)
         self.assertIn('assets/js/math.js', page)

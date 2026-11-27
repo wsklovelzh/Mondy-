@@ -8,6 +8,20 @@
 
 外观参考 [Nexmoe](https://github.com/theme-nexmoe/hexo-theme-nexmoe)，保留本项目的 Markdown 静态生成方式。首页原图为 `assets/welt.jpeg`，替换同名文件即可更新；图片同时用于侧栏头像。
 
+## 站点结构
+
+| 页面 | 文件 | 放什么 |
+| --- | --- | --- |
+| 首页 | `index.html` | 个人介绍，以及三个分区的入口 |
+| 学习笔记 | `notes.html` | `kind` 为「笔记」「复盘」的文章，可按类型、主题、关键词筛 |
+| 项目记录 | `projects.html` | `kind` 为「项目」的文章，按时间倒序 |
+| 个人区域 | `personal.html` | 按地方或主题分区，下面挂照片记录 |
+| 关于博客 | `about.html` | 这个站为什么写、写什么、怎么搭的 |
+
+文章页按类型落在 `notes/` 或 `projects/` 下，个人区域的记录在 `personal/` 下，分区页在 `areas/` 下；全部使用相对路径。
+
+首页的个人介绍写在 `site.json` 的 `intro` 数组里，一行一段；右上角那行标签用 `tags`。改完重新构建即可，不用动 Python。
+
 ## 直接在 GitHub 更新
 
 1. 打开仓库的 `content/`，点击已有文章，再点击铅笔按钮修改；或使用 **Add file → Create new file** 新建 Markdown。
@@ -57,7 +71,7 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 留下一个可以继续的具体动作。
 ```
 
-`kind` 可选「笔记」「项目」「复盘」。标签自动出现在主题筛选中。`example: true` 会显示示例标记，正式文章请设为 `false`。删除初始的三篇示例文件即可清除示例内容。
+`kind` 可选「笔记」「项目」「复盘」。「项目」进项目记录页，其余进学习笔记页；标签自动出现在主题筛选中。`example: true` 会显示示例标记，正式文章请设为 `false`。删除初始的三篇示例文件即可清除示例内容。
 
 图片放在 `assets/` 中，文章里使用 `![说明](../assets/图片名.png)`。站内图片随仓库保存。
 
@@ -71,7 +85,7 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
 
 ## 写一条个人区域记录
 
-「个人区域」按地方分区，一个地方一个分区，用来放照片和随笔。它和学习记录分开：学习记录按时间排队，个人区域先进城市。
+「个人区域」按地方或主题分区，一个分区放一类：旅行、荣誉、随手拍的光景都行。它和学习笔记、项目记录分开——那边按时间排队，这边先进分区。
 
 1. 在 `content/personal/areas.json` 里加一个分区，键名会成为链接，例如 `qingdao`：
 
@@ -112,7 +126,7 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
 
 ## 修改站点信息
 
-编辑 `site.json` 中的站名、作者、简介和 GitHub 地址。界面样式在 `assets/css/style.css`，搜索与筛选在 `assets/js/app.js`。
+编辑 `site.json` 中的站名、作者、简介、GitHub 地址，以及首页 `intro`（一行一段）和 `tags`。界面样式在 `assets/css/style.css`，搜索与筛选在 `assets/js/app.js`。
 
 ## 发布到 GitHub
 

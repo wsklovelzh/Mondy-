@@ -167,13 +167,43 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 @media (max-width: 760px) {
   .sidebar nav { flex-wrap: wrap; gap: 8px; }
   .sidebar nav a { flex: 1 1 45%; }
+  .section-grid { grid-template-columns: 1fr; }
+  .bio { margin-bottom: 32px; }
   .area-grid { grid-template-columns: 1fr; }
   .area-card img { height: 190px; }
   .area-entry, .teaser-card, .area-card { grid-template-columns: 1fr; gap: 14px; }
   .entry-thumb img, .teaser-card img { height: 200px; }
   .personal-teaser { margin-top: 32px; padding-top: 26px; }
 }
+/* 首页：个人介绍与三个入口 */
+.bio { margin-bottom: 46px; }
+.bio-text p { margin-bottom: 16px; max-width: 68ch; color: #4b5060; line-height: 2; }
+.bio-links { font-size: .875rem; }
+.bio-links a { color: var(--accent); }
+.section-grid { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 12px; }
+.section-card { display: block; padding: 22px 22px 24px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+.section-card:hover { border-color: #f0c3d2; }
+.section-card h2 { margin: 4px 0 10px; }
+.section-card p { margin-bottom: 16px; color: var(--muted); font-size: .875rem; line-height: 1.9; }
+.section-count { display: inline-block; font-size: 1.25rem; font-weight: 650; color: var(--accent); }
+.section-count small { margin-left: 2px; font-size: .875rem; font-weight: 400; color: var(--muted); }
+.section-latest { display: block; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 项目记录 */
+.project-list { border-top: 1px solid var(--line); }
+.project-row { padding: 26px 0; border-bottom: 1px solid var(--line); }
+.project-row .entry-meta { margin-bottom: 10px; }
+.project-row h2 { margin-bottom: 10px; }
+.project-row > p { margin-bottom: 12px; color: #626675; line-height: 1.9; }
+/* 关于博客 */
+.about-body { padding-bottom: 24px; }
 /* 公式：只在带数学的文章页加载 KaTeX，行内公式不参与断词 */
 .prose .katex { font-size: 1.05em; overflow-wrap: normal; }
 .prose .katex-display { margin: 24px 0; padding: 2px 0; overflow-x: auto; overflow-y: hidden; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* 手机：首页入口改成单列，卡片内边距收一点 */
+@media (max-width: 760px) {
+  .section-grid { grid-template-columns: 1fr; gap: 12px; }
+  .section-card { padding: 18px 18px 20px; }
+  .bio { margin-bottom: 32px; }
+}
