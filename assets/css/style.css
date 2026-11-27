@@ -173,4 +173,7 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
   .entry-thumb img, .teaser-card img { height: 200px; }
   .personal-teaser { margin-top: 32px; padding-top: 26px; }
 }
+/* 公式：只在带数学的文章页加载 KaTeX，行内公式不参与断词 */
+.prose .katex { font-size: 1.05em; overflow-wrap: normal; }
+.prose .katex-display { margin: 24px 0; padding: 2px 0; overflow-x: auto; overflow-y: hidden; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

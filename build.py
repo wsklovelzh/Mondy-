@@ -16,10 +16,32 @@ PERSONAL_DIR = ROOT / "content" / "personal"
 AREAS = json.loads((PERSONAL_DIR / "areas.json").read_text(encoding="utf-8"))
 NAME_PATTERN = r"\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md"
 MARKDOWN = {"extensions": ["fenced_code", "tables"]}
+MATH = re.compile(r"\$\$.+?\$\$|\$[^$\n]+?\$", re.S)
 
 
 def tags_html(tags):
     return '<div class="entry-tags">' + ''.join(f'<span># {escape(tag)}</span>' for tag in tags) + '</div>'
+
+
+def render_body(text):
+    """Keep $...$ spans away from Markdown emphasis, then put them back untouched."""
+    store = []
+
+    def keep(match):
+        store.append(match.group(0))
+        return f"@@MATH{len(store) - 1}@@"
+
+    html = markdown.markdown(MATH.sub(keep, text), **MARKDOWN)
+    for index, raw in enumerate(store):
+        html = html.replace(f"@@MATH{index}@@", escape(raw, quote=False))
+    return html, bool(store)
+
+
+def math_head(prefix):
+    return (f'<link rel="stylesheet" href="{prefix}assets/katex/katex.min.css">'
+            f'<script defer src="{prefix}assets/katex/katex.min.js"></script>'
+            f'<script defer src="{prefix}assets/katex/auto-render.min.js"></script>'
+            f'<script defer src="{prefix}assets/js/math.js"></script>')
 
 
 def thumb(cover):
@@ -27,14 +49,15 @@ def thumb(cover):
     return cover[:-4] + "-thumb.jpg" if cover.lower().endswith(".jpg") else cover
 
 
-def layout(title, body, prefix="./", active="records", description=None):
+def layout(title, body, prefix="./", active="records", description=None, math=False):
     site_title = escape(SITE["title"])
     github = escape(SITE["github"], quote=True)
     author = escape(SITE["author"])
     current = {name: 'aria-current="page"' if active == name else "" for name in ("records", "personal", "about")}
+    head = math_head(prefix) if math else ''
     return f'''<!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{escape(description or SITE['description'], quote=True)}"><meta name="theme-color" content="#f6f7f9"><title>{escape(title)} · {site_title}</title><link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="{prefix}assets/css/style.css"><script src="{prefix}assets/js/app.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{escape(description or SITE['description'], quote=True)}"><meta name="theme-color" content="#f6f7f9"><title>{escape(title)} · {site_title}</title><link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">{head}<link rel="stylesheet" href="{prefix}assets/css/style.css"><script src="{prefix}assets/js/app.js" defer></script></head>
 <body><a class="skip-link" href="#main">跳到正文</a><div class="shell">
 <aside class="sidebar"><a class="brand" href="{prefix}index.html" aria-label="{site_title} 首页"><img class="avatar" src="{prefix}assets/welt.jpeg" alt="" width="104" height="104"><span>{site_title}</span></a><p class="sidebar-caption">学一点，做一点，记下来。</p><nav aria-label="主导航"><a {current["records"]} href="{prefix}index.html#records">学习记录</a><a {current["personal"]} href="{prefix}personal.html">个人区域</a><a {current["about"]} href="{prefix}about.html">关于这里</a><a href="{github}" target="_blank" rel="noopener noreferrer">GitHub</a></nav><div class="sidebar-bottom"><p>保持好奇，慢慢生长。</p><span>© {date.today().year} {author}</span><a href="https://github.com/theme-nexmoe/hexo-theme-nexmoe" target="_blank" rel="noopener noreferrer">外观参考 Nexmoe</a></div></aside>
 <div class="page"><main id="main">{body}</main><footer><span>{site_title}</span><span>学习 · 实践 · 记录</span></footer></div></div></body></html>'''
@@ -56,8 +79,9 @@ def load_posts():
             raise ValueError(f"{path.name} 文件名应为 YYYY-MM-DD-english-slug.md。")
         if not meta.get("title") or not meta.get("summary") or meta.get("kind") not in KINDS or not isinstance(meta.get("tags"), list):
             raise ValueError(f"{path.name} 请填写 title、summary、kind（笔记/项目/复盘）和 tags 数组。")
+        body, math = render_body(text)
         posts.append(dict(meta, date=path.name[:10], slug=path.stem, text=text,
-                          body=markdown.markdown(text, **MARKDOWN), url=f"notes/{path.stem}.html"))
+                          body=body, math=math, url=f"notes/{path.stem}.html"))
     return sorted(posts, key=lambda post: (post["date"], post["slug"]), reverse=True)
 
 
@@ -70,8 +94,9 @@ def load_personal():
         if (not meta.get("title") or not meta.get("summary") or meta.get("area") not in AREAS
                 or not meta.get("cover") or not isinstance(meta.get("tags"), list)):
             raise ValueError(f"{path.name} 请填写 title、summary、area（见 areas.json）、cover 和 tags 数组。")
+        body, math = render_body(text)
         posts.append(dict(meta, date=path.name[:10], slug=path.stem, area=AREAS[meta["area"]],
-                          area_slug=meta["area"], body=markdown.markdown(text, **MARKDOWN),
+                          area_slug=meta["area"], body=body, math=math,
                           url=f"personal/{path.stem}.html"))
     return sorted(posts, key=lambda post: (post["date"], post["slug"]), reverse=True)
 
@@ -130,7 +155,7 @@ def build():
         following = f'<a href="./{newer["slug"]}.html"><span>较新的记录</span>{escape(newer["title"])}</a>' if newer else ''
         notice = '<p class="notice">这是一篇示例文章，用于展示笔记格式，不代表 Mondy 的实际学习经历。你可以直接修改或删除它。</p>' if post.get("example") else ''
         body = f'''<div class="article-page"><a class="back-link" href="../index.html#records">返回学习记录</a><header class="article-header"><p class="eyebrow">{escape(post['kind'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header>{notice}<article class="prose">{post['body']}</article><nav class="article-nav" aria-label="相邻文章">{previous}{following}</nav></div>'''
-        (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", description=post["summary"]), encoding="utf-8")
+        (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", description=post["summary"], math=post["math"]), encoding="utf-8")
 
     for item in areas:
         entries = ''.join(area_entry(post) for post in item["entries"] if post["area_slug"] == item["slug"])
@@ -139,7 +164,7 @@ def build():
 
     for post in personal:
         body = f'''<div class="article-page"><a class="back-link" href="../areas/{post['area_slug']}.html">返回{escape(post['area']['name'])}</a><header class="article-header"><p class="eyebrow">{escape(post['area']['name'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header><article class="prose">{post['body']}</article><nav class="article-nav" aria-label="返回分区"><a href="../areas/{post['area_slug']}.html"><span>分区</span>{escape(post['area']['name'])}</a><a href="../personal.html"><span>索引</span>个人区域</a></nav></div>'''
-        (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active="personal", description=post["summary"]), encoding="utf-8")
+        (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active="personal", description=post["summary"], math=post["math"]), encoding="utf-8")
 
     cards = ''.join(area_card(area, prefix="./") for area in areas) or '<p class="empty-state">还没有记录，先从一座城市开始。</p>'
     personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL ARCHIVE</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。一个地方一个分区，放照片、放当时写下的字，不急着讲出什么道理。</p></section><div class="area-grid">{cards}</div>'''

@@ -62,5 +62,20 @@ class WebsiteTests(unittest.TestCase):
                 self.assertIn('<figure>', page)
 
 
+    def test_math_article_keeps_latex_and_loads_katex(self):
+        page = (OUT / "notes/2026-11-27-mecanum-kinematics.html").read_text(encoding="utf-8")
+        self.assertIn('assets/katex/katex.min.css', page)
+        self.assertIn('assets/katex/auto-render.min.js', page)
+        self.assertIn('assets/js/math.js', page)
+        self.assertNotIn('@@MATH', page)
+        self.assertIn('$$s_1 = v_x + v_y + (a+b)\\omega$$', page)
+        self.assertIn('<code class="language-c">', page)
+        self.assertIn('<table>', page)
+
+    def test_pages_without_math_skip_katex(self):
+        page = (OUT / "about.html").read_text(encoding="utf-8")
+        self.assertNotIn('katex', page)
+
+
 if __name__ == "__main__":
     unittest.main()
