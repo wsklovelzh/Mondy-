@@ -6,6 +6,8 @@
 
 网站地址：[Mondy的归言论](https://wsklovelzh.github.io/Mondy-/)
 
+外观参考 [Nexmoe](https://github.com/theme-nexmoe/hexo-theme-nexmoe)，保留本项目的 Markdown 静态生成方式。首页原图为 `assets/welt.jpeg`，替换同名文件即可更新；图片同时用于侧栏头像。
+
 ## 直接在 GitHub 更新
 
 1. 打开仓库的 `content/`，点击已有文章，再点击铅笔按钮修改；或使用 **Add file → Create new file** 新建 Markdown。

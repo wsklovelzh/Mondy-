@@ -37,3 +37,13 @@
 - 第一次运行时 Pages 尚未启用；在 Settings → Pages 将 Source 设为 GitHub Actions 后，重跑成功。
 - 线上实际验证：首页和样式正常，正文搜索、清除筛选、文章阅读及返回首页通过，控制台警告和错误 0 条。
 - 上线截图：本地 screenshots/live.jpg。
+
+## Nexmoe 外观改版检查
+
+- `python -X utf8 -m unittest -v`：3 项通过，0 项失败；JavaScript 语法检查通过。
+- 首页 welt.jpeg 与用户原图 SHA256 一致，原始尺寸 1920×982；桌面与手机均按原始比例展示。
+- 桌面检查：1366px 视口，正文与侧栏正常；手机检查：339px 内容宽度，无横向溢出。
+- 类型筛选、全文搜索、空结果、清除条件、主题筛选通过；键盘打开文章、关于页和返回首页通过。
+- 文章的代码、表格、示例标记正常；控制台警告与错误 0。
+- 去除原先装饰图和重复英文眉标；四档字号、单层内容卡片、粉色导航，主题来自用户选择。
+- 本地截图：screenshots/nexmoe-desktop.jpg、nexmoe-mobile.jpg、nexmoe-article.jpg。
