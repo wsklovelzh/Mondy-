@@ -4,6 +4,14 @@
 
 用 Markdown 记录学习历程，自动生成静态网站并发布到 GitHub Pages。
 
+网站地址：[Mondy的归言论](https://wsklovelzh.github.io/Mondy-/)
+
+## 直接在 GitHub 更新
+
+1. 打开仓库的 `content/`，点击已有文章，再点击铅笔按钮修改；或使用 **Add file → Create new file** 新建 Markdown。
+2. 按下方格式填写文章，点击 **Commit changes**，提交到 `main` 分支。
+3. 等待「发布学习网站」运行成功，刷新上面的网站地址即可。
+
 ## 本地预览
 
 安装 Python 3.10 或更高版本，然后在项目目录运行。当前电脑已经有需要的 Markdown 库，可以跳过安装命令：

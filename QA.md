@@ -29,6 +29,11 @@
 
 截图在本地 `screenshots/`，不会提交到 GitHub。
 
-## 尚待验证
+## 上线验证
 
-GitHub 仓库创建、代码推送、GitHub Pages 部署及线上网址。浏览器尚未登录 GitHub；已连接的插件没有创建仓库或配置 Pages 的接口。
+- 仓库：https://github.com/wsklovelzh/Mondy-
+- 网站：https://wsklovelzh.github.io/Mondy-/
+- Actions：https://github.com/wsklovelzh/Mondy-/actions/runs/45996232388 ，第 2 次运行构建与部署全部成功。
+- 第一次运行时 Pages 尚未启用；在 Settings → Pages 将 Source 设为 GitHub Actions 后，重跑成功。
+- 线上实际验证：首页和样式正常，正文搜索、清除筛选、文章阅读及返回首页通过，控制台警告和错误 0 条。
+- 上线截图：本地 screenshots/live.jpg。
