@@ -144,7 +144,7 @@ def area_routes(posts):
     for slug, meta in AREAS.items():
         entries = [post for post in posts if post["area_slug"] == slug]
         if entries:
-            routes.append(dict(meta, slug=slug, entries=entries, count=len(entries)))
+            routes.append(dict(meta, slug=slug, entries=entries, count=len(entries), latest=entries[0]))
     return routes
 
 
@@ -161,8 +161,10 @@ def project_row(post):
 
 
 def area_card(area, prefix="./", show_title=True):
+    cover = area["latest"].get("cover") or area.get("cover")
+    image = f'<img src="{prefix}assets/{escape(thumb(cover))}" alt="{escape(area["name"])}" width="760" height="570" loading="lazy">' if cover else ''
     title = f'<h2>{escape(area["name"])}</h2>' if show_title else ''
-    return f'''<a class="area-card" href="{prefix}areas/{area['slug']}.html">{title}<p>{escape(area['intro'])}</p><span class="area-count">{area['count']} 篇记录 · {escape(area['caption'])}</span></a>'''
+    return f'''<a class="area-card" href="{prefix}areas/{area['slug']}.html">{image}<div class="area-body">{title}<p>{escape(area['caption'])}</p><span class="area-foot"><span class="area-count">{area['count']} 篇记录 · 最近 {area['latest']['date'].replace('-', '.')}</span><span class="read-link">进入 →</span></span></div></a>'''
 
 
 def area_entry(post):
