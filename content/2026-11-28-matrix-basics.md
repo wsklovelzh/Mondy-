@@ -178,3 +178,71 @@ R = np.array([[0, -1], [1, 0]])
 print(R @ np.array([1, 0]))   # [0 1]，e1 转到了 y 轴
 print(R @ np.array([0, 1]))   # [-1 0]
 ```
+
+## 5 坐标、基和几种常见变换
+
+### 5.1 坐标其实是在基上量出来的
+
+平时默认拿 $(1,0)$、$(0,1)$ 当基，所以坐标和向量看起来是一回事，很省事。但基可以换：二维里随便两个线性无关的向量（不在同一条直线上）都能当基，各自除以自己的长度，还能变成单位长度。
+
+换基之后，同一个向量的坐标就变了，向量本身没动。
+
+举个具体的。$A=\begin{pmatrix}2&-1\\1&4\end{pmatrix}$ 的两列分别是 $(2,1)$ 和 $(-1,4)$，$x=(1,1)$，那么
+
+$$Ax=1\cdot\begin{pmatrix}2\\1\end{pmatrix}+1\cdot\begin{pmatrix}-1\\4\end{pmatrix}=\begin{pmatrix}1\\5\end{pmatrix}$$
+
+乘法在这里就是"按列组合"，$x$ 的两个分量就是组合的系数。
+
+<figure class="narrow">
+  <img src="../assets/matrix/column-combination.png" alt="两个列向量 (2,1) 和 (-1,4) 首尾相接合成 (1,5)" width="1120" height="1040">
+  <figcaption>两列首尾相接，合起来就是 $Ax$。系数是 $x$ 的两个分量。</figcaption>
+</figure>
+
+一般情形也是这样：有 $M$ 个 $N$ 维向量，想用另一组 $R$ 个 $N$ 维基向量来表示它们，把 $R$ 个基按行排成 $A$，$M$ 个向量按列排成 $B$，那么 $AB$ 的第 $m$ 列，就是第 $m$ 个向量在这组新基下的坐标。
+
+### 5.2 缩放
+
+对角矩阵最简单：$\begin{pmatrix}s_x&0\\0&s_y\end{pmatrix}$ 把横坐标乘 $s_x$、纵坐标乘 $s_y$。
+
+<figure>
+  <img src="../assets/matrix/scaling.png" alt="网格点在横轴放大两倍前后对比，单位方格被拉成长方形" width="1800" height="840">
+  <figcaption>横轴放大两倍。单位方格变成 2×1 的长方形，面积也跟着翻倍。</figcaption>
+</figure>
+
+### 5.3 旋转
+
+前面写过的 $R(\theta)$，网格整体转过去，格子之间的夹角和面积都不变。
+
+<figure>
+  <img src="../assets/matrix/rotation.png" alt="网格点整体逆时针旋转 35 度前后的对比" width="1800" height="840">
+  <figcaption>转 35°。形状不变，只有方向变了。</figcaption>
+</figure>
+
+三维里三个轴各有一个：
+
+$$R_x(\theta)=\begin{pmatrix}1&0&0\\0&\cos\theta&-\sin\theta\\0&\sin\theta&\cos\theta\end{pmatrix},\quad R_y(\theta)=\begin{pmatrix}\cos\theta&0&\sin\theta\\0&1&0\\-\sin\theta&0&\cos\theta\end{pmatrix},\quad R_z(\theta)=\begin{pmatrix}\cos\theta&-\sin\theta&0\\\sin\theta&\cos\theta&0\\0&0&1\end{pmatrix}$$
+
+$R_y$ 的符号和另外两个不一样，因为绕 $y$ 轴转是从 $z$ 转向 $x$，右手定则决定的。写代码前对一下符号，这里错一次要找很久。
+
+### 5.4 平移：得靠齐次坐标
+
+平移不是线性的。$T(x)=x+t$ 里那个 $t$ 破坏了 $T(0)=0$，所以二维的 2×2 矩阵做不出平移。
+
+办法是给向量多加一位。二维点 $(x,y)$ 写成 $(x,y,1)^T$，平移就变成了矩阵乘法：
+
+$$\begin{pmatrix}1&0&t_x\\0&1&t_y\\0&0&1\end{pmatrix}\begin{pmatrix}x\\y\\1\end{pmatrix}=\begin{pmatrix}x+t_x\\y+t_y\\1\end{pmatrix}$$
+
+<figure>
+  <img src="../assets/matrix/translation.png" alt="三角形从原点附近平移到右上方，底下的网格保持不变" width="1800" height="840">
+  <figcaption>平移只挪位置，不改形状，也不改网格刻度。</figcaption>
+</figure>
+
+三维同理，写成 $(x,y,z,1)^T$，用 4×4 矩阵：
+
+$$\begin{pmatrix}X'\\Y'\\Z'\\1\end{pmatrix}=\begin{pmatrix}1&0&0&t_x\\0&1&0&t_y\\0&0&1&t_z\\0&0&0&1\end{pmatrix}\begin{pmatrix}X\\Y\\Z\\1\end{pmatrix}$$
+
+这一位多出来的 1 就是齐次坐标的来由。做投影时它不总是 1，算完之后再拿前三行除以第四行，才是真正的坐标：
+
+$$\begin{pmatrix}X\\Y\\Z\\W\end{pmatrix}\;\Longrightarrow\;\begin{pmatrix}X/W\\Y/W\\Z/W\end{pmatrix}$$
+
+机器人里的坐标变换写成 $\begin{pmatrix}R&t\\0&1\end{pmatrix}$，就是把旋转和平移拼进一个 4×4 矩阵，这样连续几次变换可以直接乘起来，不用分开算。
