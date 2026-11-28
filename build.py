@@ -38,7 +38,7 @@ KINDS = ("笔记", "项目", "复盘")
 
 # 个人区域下面再分两类：日常（出门、随拍）与荣誉（证书、录取）。
 GROUPS = {
-    "daily": ("日常", "出门拍的照片、顺手记下的日子，按地方或由头各占一个分区。"),
+    "daily": ("日常", "出门拍的照片、顺手记下的日子，一篇一篇排着。"),
     "honors": ("荣誉", "证书、录取这类需要单独摆出来看的东西。"),
 }
 
@@ -139,13 +139,14 @@ def load_personal():
     return sorted(posts, key=lambda post: (post["date"], post["slug"]), reverse=True)
 
 
-def area_routes(posts):
-    routes = []
-    for slug, meta in AREAS.items():
-        entries = [post for post in posts if post["area_slug"] == slug]
-        if entries:
-            routes.append(dict(meta, slug=slug, entries=entries, count=len(entries), latest=entries[0]))
-    return routes
+def personal_groups(posts):
+    """个人记录先按「日常 / 荣誉」分组，组内直接列记录，不再有分区这一层。"""
+    groups = []
+    for key, (title, note) in GROUPS.items():
+        items = [post for post in posts if post["area"].get("group", "daily") == key]
+        if items:
+            groups.append((key, title, note, items))
+    return groups
 
 
 def row(post):
@@ -160,15 +161,10 @@ def project_row(post):
     return f'''<article class="project-row"><div class="entry-meta"><time datetime="{post['date']}">{post['date'].replace('-', '.')}</time>{tags_html(post["tags"])}</div><h2><a href="./{post['url']}">{title}</a></h2><p>{escape(post['summary'])}</p><a class="read-link" href="./{post['url']}" aria-label="阅读：{title}">阅读全文</a></article>'''
 
 
-def area_card(area, prefix="./", show_title=True):
-    cover = area["latest"].get("cover") or area.get("cover")
-    image = f'<img src="{prefix}assets/{escape(thumb(cover))}" alt="{escape(area["name"])}" width="760" height="570" loading="lazy">' if cover else ''
-    title = f'<h2>{escape(area["name"])}</h2>' if show_title else ''
-    return f'''<a class="area-card" href="{prefix}areas/{area['slug']}.html">{image}<div class="area-body">{title}<p>{escape(area['caption'])}</p><span class="area-foot"><span class="area-count">{area['count']} 篇记录 · 最近 {area['latest']['date'].replace('-', '.')}</span><span class="read-link">进入 →</span></span></div></a>'''
-
-
-def area_entry(post):
-    return f'''<article class="area-entry"><a class="entry-thumb" href="../{post['url']}"><img src="../assets/{escape(thumb(post['cover']))}" alt="{escape(post['title'])}" width="760" height="570" loading="lazy"></a><div class="entry-body"><div class="entry-meta"><time datetime="{post['date']}">{post['date'].replace('-', '.')}</time>{tags_html(post["tags"])}</div><h2><a href="../{post['url']}">{escape(post['title'])}</a></h2><p>{escape(post['summary'])}</p><a class="read-link" href="../{post['url']}">阅读全文</a></div></article>'''
+def record_card(post, label=None, prefix="./"):
+    date = post["date"].replace("-", ".")
+    eyebrow = f"{escape(label)} · {date}" if label else date
+    return f'''<a class="record-card" href="{prefix}{post['url']}"><img src="{prefix}assets/{escape(thumb(post['cover']))}" alt="{escape(post['title'])}" width="760" height="570" loading="lazy"><div class="record-body"><p class="record-eyebrow">{eyebrow}</p><h2>{escape(post['title'])}</h2><p>{escape(post['summary'])}</p><span class="read-link">阅读全文 →</span></div></a>'''
 
 
 def section_card(title, intro, count, latest, href, unit="篇"):
@@ -178,21 +174,33 @@ def section_card(title, intro, count, latest, href, unit="篇"):
 def build():
     posts = load_posts()
     personal = load_personal()
-    areas = area_routes(personal)
+    groups = personal_groups(personal)
     by_section = {key: [post for post in posts if post["section"] == key] for key in SECTIONS}
 
     OUT.mkdir(exist_ok=True)
-    for folder in ("notes", "projects", "personal", "areas"):
+    for folder in ("notes", "projects", "personal"):
         if (OUT / folder).exists():
             shutil.rmtree(OUT / folder)
         (OUT / folder).mkdir()
+    # 旧的 /areas/<slug>.html 链接已经对外发过，保留一个跳转回个人区域
+    areas_dir = OUT / "areas"
+    if areas_dir.exists():
+        shutil.rmtree(areas_dir)
+    areas_dir.mkdir()
+    for slug, meta in AREAS.items():
+        redirect = (f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+                    f'<meta http-equiv="refresh" content="0; url=../personal.html">'
+                    f'<link rel="canonical" href="../personal.html"><title>已并入个人区域 · {escape(meta["name"])}</title></head>'
+                    f'<style>body{{margin:0;padding:56px 32px;font:16px/1.9 "PingFang SC","Microsoft YaHei",sans-serif;color:#303443}}a{{color:#c43662}}</style>'
+                    f'<body><p>「{escape(meta["name"])}」已经并入<a href="../personal.html">个人区域</a>。</p></body></html>')
+        (areas_dir / f"{slug}.html").write_text(redirect, encoding="utf-8")
     shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
 
     newest = {key: (by_section[key][0]["title"] if by_section[key] else "还没有记录") for key in SECTIONS}
     cards = (section_card("学习笔记", SECTIONS["notes"]["intro"], len(by_section["notes"]), newest["notes"], "./notes.html")
              + section_card("项目记录", SECTIONS["projects"]["intro"], len(by_section["projects"]), newest["projects"], "./projects.html")
-             + section_card("个人区域", "出过的门、拿到的认可、想留住的光景。一个地方或一件事一个分区。", len(areas),
-                            areas[0]["name"] if areas else "还没有记录", "./personal.html", unit="个分区"))
+             + section_card("个人区域", "出过的门、拿到的认可、想留住的光景，都写成一篇记录。", len(personal),
+                            personal[0]["title"] if personal else "还没有记录", "./personal.html"))
     home = f'''<section class="intro" aria-labelledby="site-heading"><div class="home-cover"><img src="./assets/welt.jpeg" alt="浅色长发少女撑着伞，身旁是随风飘散的粉色花瓣" width="1920" height="982" fetchpriority="high"><div class="cover-caption"><h1 id="site-heading">{escape(SITE['title'])}</h1><p>把走过的路，写成自己的故事。</p></div></div></section>
 <section class="bio" aria-labelledby="bio-heading"><div class="section-heading"><h2 id="bio-heading">关于我</h2><p>{escape(SITE_TAGS)}</p></div><div class="bio-text">{''.join(f'<p>{escape(par)}</p>' for par in INTRO)}<p class="bio-links"><a href="{escape(SITE['github'], quote=True)}" target="_blank" rel="noopener noreferrer">GitHub</a></p></div></section>
 <section class="sections" aria-labelledby="sections-heading"><div class="section-heading"><h2 id="sections-heading">站里的三个部分</h2><p>按内容分开，不混在一起</p></div><div class="section-grid">{cards}</div></section>'''
@@ -226,37 +234,29 @@ def build():
             body = f'''<div class="article-page"><a class="back-link" href="../{key}.html">{meta['back']}</a><header class="article-header"><p class="eyebrow">{escape(post['kind'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header>{notice}<article class="prose">{post['body']}</article><nav class="article-nav" aria-label="相邻文章">{previous}{following}</nav></div>'''
             (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active=key, description=post["summary"], math=post["math"]), encoding="utf-8")
 
-    # 个人区域
-    for item in areas:
-        entries = ''.join(area_entry(post) for post in item["entries"] if post["area_slug"] == item["slug"])
-        if item.get("cover"):
-            banner = f'<div class="area-banner"><img src="../assets/{escape(item["cover"])}" alt="{escape(item["name"])}" width="1500" height="1125" fetchpriority="high"><div class="cover-caption"><h1>{escape(item["name"])}</h1><p>{escape(item["caption"])}</p></div></div>'
-        else:
-            banner = f'<div class="area-banner plain"><div class="cover-caption"><h1>{escape(item["name"])}</h1><p>{escape(item["caption"])}</p></div></div>'
-        body = f'''<div class="article-page"><a class="back-link" href="../personal.html">返回个人区域</a>{banner}<p class="lede">{escape(item['intro'])}</p><div class="area-entries">{entries}</div></div>'''
-        (OUT / "areas" / f"{item['slug']}.html").write_text(layout(item["name"], body, prefix="../", active="personal", description=item["intro"]), encoding="utf-8")
-
-    for post in personal:
-        body = f'''<div class="article-page"><a class="back-link" href="../areas/{post['area_slug']}.html">返回{escape(post['area']['name'])}</a><header class="article-header"><p class="eyebrow">{escape(post['area']['name'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header><article class="prose">{post['body']}</article><nav class="article-nav" aria-label="返回分区"><a href="../areas/{post['area_slug']}.html"><span>分区</span>{escape(post['area']['name'])}</a><a href="../personal.html"><span>索引</span>个人区域</a></nav></div>'''
-        (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active="personal", description=post["summary"], math=post["math"]), encoding="utf-8")
+    # 个人区域：日常 / 荣誉两组，组内直接是记录
+    for key, title, note, items in groups:
+        for index, post in enumerate(items):
+            older = items[index + 1] if index + 1 < len(items) else None
+            newer = items[index - 1] if index else None
+            previous = f'<a href="./{older["slug"]}.html"><span>较早</span>{escape(older["title"])}</a>' if older else '<span></span>'
+            following = f'<a href="./{newer["slug"]}.html"><span>较新</span>{escape(newer["title"])}</a>' if newer else ''
+            body = f'''<div class="article-page"><a class="back-link" href="../personal.html">返回个人区域</a><header class="article-header"><p class="eyebrow">{escape(post['area']['name'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header><article class="prose">{post['body']}</article><nav class="article-nav" aria-label="同组记录">{previous}{following}</nav></div>'''
+            (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active="personal", description=post["summary"], math=post["math"]), encoding="utf-8")
 
     blocks = []
-    for key, (title, note) in GROUPS.items():
-        items = [area for area in areas if area.get("group", "daily") == key]
-        if not items:
-            continue
-        show_title = not (len(items) == 1 and items[0]["name"] == title)
-        cards = ''.join(area_card(area, show_title=show_title) for area in items)
-        blocks.append(f'''<section class="area-group" aria-labelledby="group-{key}"><div class="section-heading"><h2 id="group-{key}">{title}</h2><p>{len(items)} 个分区</p></div><p class="group-note">{escape(note)}</p><div class="area-grid">{cards}</div></section>''')
-    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里：日常的出门与随拍、需要单独摆出来的证书和录取，各占一个分区。</p></section>{''.join(blocks) or '<p class="empty-state">还没有记录。</p>'}'''
+    for key, title, note, items in groups:
+        cards = ''.join(record_card(post, label=None if post['area']['name'] == title else post['area']['name']) for post in items)
+        blocks.append(f'''<section class="area-group" aria-labelledby="group-{key}"><div class="section-heading"><h2 id="group-{key}">{title}</h2><p>{len(items)} 篇记录</p></div><p class="group-note">{escape(note)}</p><div class="record-grid">{cards}</div></section>''')
+    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。日常的出门与随拍、需要单独摆出来的证书和录取，都按记录一篇篇排开。</p></section>{''.join(blocks) or '<p class="empty-state">还没有记录。</p>'}'''
     (OUT / "personal.html").write_text(layout("个人区域", personal_page, active="personal"), encoding="utf-8")
 
     about = f'''<section class="page-hero" aria-labelledby="about-heading"><p class="eyebrow">ABOUT THE BLOG</p><h1 id="about-heading">关于博客</h1><p class="lede">这里是 {escape(SITE['author'])} 的个人站，也是我给自己留的账本。</p></section>
-<div class="prose about-body"><h2>为什么写</h2><p>看懂了和写清楚不是一回事。写的过程会逼我把含糊的地方补上：一个公式的符号从哪来，一段代码为什么这样写，一次失败到底错在哪。写不出来的地方，通常就是还没真懂的地方。</p><h2>写什么</h2><p><strong>学习笔记</strong>：理论、课程、书里看来的东西，用自己的话重写一遍，配上我能复现的推导和例子。</p><p><strong>项目记录</strong>：从想法到能跑起来的过程，包括卡住的地方和验证方法。做成了什么只是结果，怎么做到的才是可以带走的东西。</p><p><strong>个人区域</strong>：出过的门、拿到的认可、想留住的光景。按地方或主题分区，和学习内容分开，互不干扰。</p><h2>怎么做</h2><p>整站是纯静态页面：文章写在 <code>content/</code> 的 Markdown 里，用 Python 生成 HTML，托管在 GitHub Pages。公式用内置的 KaTeX 排版，不连外部 CDN；没有后端、没有留言板、没有访问统计。</p><h2>内容边界</h2><p>只写自己验证过的东西。示例文章会带「示例文章」标记，删除即可；写错的地方会直接改在原文里，不留错误的旧版本。</p><h2>联系</h2><p><a href="{escape(SITE['github'], quote=True)}" target="_blank" rel="noopener noreferrer">GitHub</a></p></div>'''
+<div class="prose about-body"><h2>为什么写</h2><p>看懂了和写清楚不是一回事。写的过程会逼我把含糊的地方补上：一个公式的符号从哪来，一段代码为什么这样写，一次失败到底错在哪。写不出来的地方，通常就是还没真懂的地方。</p><h2>写什么</h2><p><strong>学习笔记</strong>：理论、课程、书里看来的东西，用自己的话重写一遍，配上我能复现的推导和例子。</p><p><strong>项目记录</strong>：从想法到能跑起来的过程，包括卡住的地方和验证方法。做成了什么只是结果，怎么做到的才是可以带走的东西。</p><p><strong>个人区域</strong>：出过的门、拿到的认可、想留住的光景。分成日常和荣誉两组，一篇记录一件事，和学习内容分开。</p><h2>怎么做</h2><p>整站是纯静态页面：文章写在 <code>content/</code> 的 Markdown 里，用 Python 生成 HTML，托管在 GitHub Pages。公式用内置的 KaTeX 排版，不连外部 CDN；没有后端、没有留言板、没有访问统计。</p><h2>内容边界</h2><p>只写自己验证过的东西。示例文章会带「示例文章」标记，删除即可；写错的地方会直接改在原文里，不留错误的旧版本。</p><h2>联系</h2><p><a href="{escape(SITE['github'], quote=True)}" target="_blank" rel="noopener noreferrer">GitHub</a></p></div>'''
     (OUT / "about.html").write_text(layout("关于博客", about, active="about"), encoding="utf-8")
 
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"已生成 {len(note_posts)} 篇学习笔记、{len(project_posts)} 篇项目记录、{len(personal)} 篇个人记录、{len(areas)} 个分区，输出到 dist/。")
+    print(f"已生成 {len(note_posts)} 篇学习笔记、{len(project_posts)} 篇项目记录、{len(personal)} 篇个人记录，输出到 dist/。")
 
 
 if __name__ == "__main__":

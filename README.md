@@ -15,7 +15,7 @@
 | 首页 | `index.html` | 个人介绍，以及三个分区的入口 |
 | 学习笔记 | `notes.html` | `kind` 为「笔记」「复盘」的文章，可按类型、主题、关键词筛 |
 | 项目记录 | `projects.html` | `kind` 为「项目」的文章，按时间倒序 |
-| 个人区域 | `personal.html` | 按地方或主题分区，下面挂照片记录 |
+| 个人区域 | `personal.html` | 日常 / 荣誉两组，直接列出照片与证书记录 |
 | 关于博客 | `about.html` | 这个站为什么写、写什么、怎么搭的 |
 
 文章页按类型落在 `notes/` 或 `projects/` 下，个人区域的记录在 `personal/` 下，分区页在 `areas/` 下；全部使用相对路径。
@@ -85,25 +85,20 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
 
 ## 写一条个人区域记录
 
-「个人区域」分两层：先是「日常」和「荣誉」两组，组里再按地方或由头分区。它和学习笔记、项目记录分开——那边按时间排队，这边先进分区。
+「个人区域」分「日常」和「荣誉」两组，组里直接是记录：一条记录一件事，点开就是那篇文章，没有中间层。它和学习笔记、项目记录分开——那边按时间排队，这边先分组。
 
-1. 在 `content/personal/areas.json` 里加一个分区，键名会成为链接，例如 `qingdao`：
+1. 在 `content/personal/areas.json` 里加一个分类，键名写进文章的 `area` 字段，例如 `qingdao`：
 
    ```json
    "qingdao": {
      "name": "青岛",
-     "group": "daily",
-     "caption": "崂山 · 玉兰 · 山门外的风",
-     "intro": "分区页顶部的一句话。",
-     "cover": "qingdao/laoshan-wish.jpg"
+     "group": "daily"
    }
    ```
 
-   `group` 取 `daily`（日常）或 `honors`（荣誉），决定它出现在哪一组；不写默认归到日常。两个分组在页面上都直接展开，样式一致。
+   `group` 取 `daily`（日常）或 `honors`（荣誉），决定这条记录落在哪一组；不写默认归到日常。`name` 会作为记录卡上的小标签（例如「青岛 · 2026.11.27」）。
 
-2. 把照片放进 `assets/图片目录/`，同时准备一张小图：`名字.jpg` 和 `名字-thumb.jpg`（卡片和列表用小图）。`cover` 写相对 `assets/` 的路径。
-
-   `cover` 可以省略：像「荣誉」这种以证书为主的分区，不设封面就用纯色横幅，免得渐变标题压住证书上的字。
+2. 把照片放进 `assets/图片目录/`，同时准备一张小图：`名字.jpg` 和 `名字-thumb.jpg`（卡片用 `-thumb`，正文用大图）。
 3. 在 `content/personal/` 新建 `YYYY-MM-DD-english-slug.md`：
 
    ```markdown
@@ -118,7 +113,7 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
    ---
    ```
 
-   `area` 必须是 `areas.json` 里已有的键。正文里用 `<figure>` 包图片，可以带图注：
+   `area` 必须是 `areas.json` 里已有的键，`cover` 写相对 `assets/` 的路径。正文里用 `<figure>` 包图片，可以带图注：
 
    ```html
    <figure>
@@ -127,7 +122,7 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
    </figure>
    ```
 
-构建后会自动生成 `personal.html`（所有分区）、`areas/分区.html`（分区内记录）和 `personal/文章.html`。
+构建后会生成 `personal.html`（两条分组的记录列表）和 `personal/文章.html`。旧的 `areas/<分类>.html` 地址只保留一个跳回个人区域的转场页。
 
 ## 修改站点信息
 

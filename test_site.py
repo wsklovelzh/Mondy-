@@ -80,31 +80,31 @@ class WebsiteTests(unittest.TestCase):
                 self.assertIn('<article class="prose">', page)
                 self.assertIn('返回', page)
 
-    def test_personal_area_pages_are_generated(self):
+    def test_personal_area_lists_every_record(self):
         index = (OUT / "personal.html").read_text(encoding="utf-8")
-        self.assertIn('个人区域', index)
-        self.assertIn('areas/qingdao.html', index)
-        self.assertIn('areas/honors.html', index)
         self.assertIn('id="group-daily"', index)
         self.assertIn('id="group-honors"', index)
         self.assertLess(index.index('group-daily'), index.index('group-honors'), '日常分组应排在荣誉之前')
-        area = (OUT / "areas/qingdao.html").read_text(encoding="utf-8")
-        self.assertIn('崂山', area)
-        honors = (OUT / "areas/honors.html").read_text(encoding="utf-8")
-        self.assertIn('电子设计竞赛', honors)
-        for source in (ROOT / "content" / "personal").glob("*.md"):
+        records = sorted((ROOT / "content" / "personal").glob("*.md"))
+        self.assertEqual(index.count('class="record-card"'), len(records), '每篇个人记录都应有一张卡')
+        for source in records:
             with self.subTest(source=source.name):
+                self.assertIn(f'personal/{source.stem}.html', index)
                 page = (OUT / "personal" / f"{source.stem}.html").read_text(encoding="utf-8")
                 self.assertIn('<article class="prose">', page)
-                meta = json.loads(re.fullmatch(r"---\n(.*?)\n---\n(.*)", source.read_text(encoding="utf-8-sig"), re.S).group(1))
-                self.assertIn(f'href="../areas/{meta["area"]}.html"', page)
+                self.assertIn('返回个人区域', page)
                 self.assertIn('<figure', page)
+
+    def test_old_area_urls_redirect_to_personal(self):
+        for slug in ("beijing", "qingdao", "honors"):
+            with self.subTest(slug=slug):
+                stub = (OUT / "areas" / f"{slug}.html").read_text(encoding="utf-8")
+                self.assertIn('url=../personal.html', stub)
 
     def test_beijing_gallery_contains_all_supplied_photos(self):
         page = (OUT / "personal/2026-11-28-beijing-photos.html").read_text(encoding="utf-8")
         self.assertEqual(page.count('<figure>'), 17)
-        self.assertIn('areas/beijing.html', (OUT / "personal.html").read_text(encoding="utf-8"))
-        self.assertIn('2026-11-28-beijing-photos.html', (OUT / "areas/beijing.html").read_text(encoding="utf-8"))
+        self.assertIn('personal/2026-11-28-beijing-photos.html', (OUT / "personal.html").read_text(encoding="utf-8"))
 
     def test_math_article_keeps_latex_and_loads_katex(self):
         page = (OUT / "projects/2026-11-27-mecanum-kinematics.html").read_text(encoding="utf-8")
