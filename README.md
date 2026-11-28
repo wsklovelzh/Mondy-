@@ -85,7 +85,7 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
 
 ## 写一条个人区域记录
 
-个人区域分「日常」和「荣誉」两组：`personal.html` 上每组一张卡，点进去是这一组的记录列表，再点才是文章。
+「个人区域」分「日常」和「荣誉」两组，组里直接是记录：一条记录一件事，点开就是那篇文章，没有中间层。它和学习笔记、项目记录分开——那边按时间排队，这边先分组。
 
 1. 在 `content/personal/areas.json` 里加一个分类，键名写进文章的 `area` 字段，例如 `qingdao`：
 
@@ -96,9 +96,9 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
    }
    ```
 
-   `group` 取 `daily`（日常）或 `honors`（荣誉），决定这条记录落在哪一组；不写默认归到日常。`name` 作为记录上的小标签（例如「青岛 · 2026.11.27」）。
+   `group` 取 `daily`（日常）或 `honors`（荣誉），决定这条记录落在哪一组；不写默认归到日常。`name` 会作为记录卡上的小标签（例如「青岛 · 2026.11.27」）。
 
-2. 把照片放进 `assets/图片目录/`，同时准备一张小图：`名字.jpg` 和 `名字-thumb.jpg`（列表用 `-thumb`，正文用大图）。
+2. 把照片放进 `assets/图片目录/`，同时准备一张小图：`名字.jpg` 和 `名字-thumb.jpg`（卡片用 `-thumb`，正文用大图）。
 3. 在 `content/personal/` 新建 `YYYY-MM-DD-english-slug.md`：
 
    ```markdown
@@ -122,7 +122,7 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
    </figure>
    ```
 
-构建后生成 `personal.html`（两张分组卡）、`groups/日常或荣誉.html`（该组记录列表）和 `personal/文章.html`。旧的 `areas/<分类>.html` 只保留一个跳到所属分组的转场页。
+构建后会生成 `personal.html`（两条分组的记录列表）和 `personal/文章.html`。旧的 `areas/<分类>.html` 地址只保留一个跳回个人区域的转场页。
 
 ## 修改站点信息
 
