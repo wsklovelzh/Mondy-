@@ -84,6 +84,8 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .notice { background: var(--soft-pink); color: #875668; border-radius: 10px; padding: 14px 18px; font-size: .875rem; }
 .prose { line-height: 2; overflow-wrap: anywhere; }
 .prose h2, .prose h3 { margin: 34px 0 16px; }
+.prose h4 { margin: 26px 0 12px; font-size: 1rem; }
+.prose h5 { margin: 26px 0 10px; font-size: 1rem; font-weight: 650; color: #4b5060; }
 .prose p, .prose ul, .prose ol { margin-bottom: 20px; }
 .prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .prose img { max-width: 100%; height: auto; border-radius: 10px; }
