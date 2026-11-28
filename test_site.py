@@ -84,15 +84,18 @@ class WebsiteTests(unittest.TestCase):
         index = (OUT / "personal.html").read_text(encoding="utf-8")
         self.assertIn('个人区域', index)
         self.assertIn('areas/qingdao.html', index)
+        self.assertIn('areas/honors.html', index)
         area = (OUT / "areas/qingdao.html").read_text(encoding="utf-8")
         self.assertIn('崂山', area)
+        honors = (OUT / "areas/honors.html").read_text(encoding="utf-8")
+        self.assertIn('电子设计竞赛', honors)
         for source in (ROOT / "content" / "personal").glob("*.md"):
             with self.subTest(source=source.name):
                 page = (OUT / "personal" / f"{source.stem}.html").read_text(encoding="utf-8")
                 self.assertIn('<article class="prose">', page)
                 meta = json.loads(re.fullmatch(r"---\n(.*?)\n---\n(.*)", source.read_text(encoding="utf-8-sig"), re.S).group(1))
                 self.assertIn(f'href="../areas/{meta["area"]}.html"', page)
-                self.assertIn('<figure>', page)
+                self.assertIn('<figure', page)
 
     def test_beijing_gallery_contains_all_supplied_photos(self):
         page = (OUT / "personal/2026-11-28-beijing-photos.html").read_text(encoding="utf-8")

@@ -99,6 +99,8 @@ KaTeX 0.16.11 已内置在 `assets/katex/`（含 MIT 许可证），不依赖外
    ```
 
 2. 把照片放进 `assets/图片目录/`，同时准备一张小图：`名字.jpg` 和 `名字-thumb.jpg`（卡片和列表用小图）。`cover` 写相对 `assets/` 的路径。
+
+   `cover` 可以省略：像「荣誉」这种以证书为主的分区，不设封面就用纯色横幅，免得渐变标题压住证书上的字。
 3. 在 `content/personal/` 新建 `YYYY-MM-DD-english-slug.md`：
 
    ```markdown

@@ -155,7 +155,11 @@ def project_row(post):
 
 
 def area_card(area, prefix="./"):
-    return f'''<a class="area-card" href="{prefix}areas/{area['slug']}.html"><img src="{prefix}assets/{escape(thumb(area['cover']))}" alt="{escape(area['name'])}" width="760" height="570" loading="lazy"><div class="area-body"><h2>{escape(area['name'])}</h2><p>{escape(area['intro'])}</p><span class="area-count">{area['count']} 篇记录 · {escape(area['caption'])}</span></div></a>'''
+    if area.get("cover"):
+        media, plain = (f'<img src="{prefix}assets/{escape(thumb(area["cover"]))}" alt="{escape(area["name"])}" width="760" height="570" loading="lazy">', '')
+    else:
+        media, plain = ('', ' no-cover')
+    return f'''<a class="area-card{plain}" href="{prefix}areas/{area['slug']}.html">{media}<div class="area-body"><h2>{escape(area['name'])}</h2><p>{escape(area['intro'])}</p><span class="area-count">{area['count']} 篇记录 · {escape(area['caption'])}</span></div></a>'''
 
 
 def area_entry(post):
@@ -220,7 +224,11 @@ def build():
     # 个人区域
     for item in areas:
         entries = ''.join(area_entry(post) for post in item["entries"] if post["area_slug"] == item["slug"])
-        body = f'''<div class="article-page"><a class="back-link" href="../personal.html">返回个人区域</a><div class="area-banner"><img src="../assets/{escape(item['cover'])}" alt="{escape(item['name'])}" width="1500" height="1125" fetchpriority="high"><div class="cover-caption"><h1>{escape(item['name'])}</h1><p>{escape(item['caption'])}</p></div></div><p class="lede">{escape(item['intro'])}</p><div class="area-entries">{entries}</div></div>'''
+        if item.get("cover"):
+            banner = f'<div class="area-banner"><img src="../assets/{escape(item["cover"])}" alt="{escape(item["name"])}" width="1500" height="1125" fetchpriority="high"><div class="cover-caption"><h1>{escape(item["name"])}</h1><p>{escape(item["caption"])}</p></div></div>'
+        else:
+            banner = f'<div class="area-banner plain"><div class="cover-caption"><h1>{escape(item["name"])}</h1><p>{escape(item["caption"])}</p></div></div>'
+        body = f'''<div class="article-page"><a class="back-link" href="../personal.html">返回个人区域</a>{banner}<p class="lede">{escape(item['intro'])}</p><div class="area-entries">{entries}</div></div>'''
         (OUT / "areas" / f"{item['slug']}.html").write_text(layout(item["name"], body, prefix="../", active="personal", description=item["intro"]), encoding="utf-8")
 
     for post in personal:
