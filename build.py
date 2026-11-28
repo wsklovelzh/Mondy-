@@ -245,9 +245,14 @@ def build():
         items = [area for area in areas if area.get("group", "daily") == key]
         if not items:
             continue
-        cards = ''.join(area_card(area, show_title=not (len(items) == 1 and items[0]["name"] == title)) for area in items)
-        blocks.append(f'''<section class="area-group" aria-labelledby="group-{key}"><div class="section-heading"><h2 id="group-{key}">{title}</h2><p>{len(items)} 个分区</p></div><p class="group-note">{escape(note)}</p><div class="area-grid">{cards}</div></section>''')
-    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。日常的出门与随拍一类，需要单独摆出来的证书、录取一类，各占一个分区。</p></section>{''.join(blocks) or '<p class="empty-state">还没有记录。</p>'}'''
+        show_title = not (len(items) == 1 and items[0]["name"] == title)
+        cards = ''.join(area_card(area, show_title=show_title) for area in items)
+        # 日常默认折叠，点开才展开；荣誉直接摊在页面上。
+        if key == "daily":
+            blocks.append(f'''<details class="area-group folded" id="group-{key}"><summary><h2>{title}</h2><span class="group-meta">{len(items)} 个分区 · 展开</span></summary><p class="group-note">{escape(note)}</p><div class="area-grid">{cards}</div></details>''')
+        else:
+            blocks.append(f'''<section class="area-group" aria-labelledby="group-{key}"><div class="section-heading"><h2 id="group-{key}">{title}</h2><p>{len(items)} 个分区</p></div><p class="group-note">{escape(note)}</p><div class="area-grid">{cards}</div></section>''')
+    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。日常的出门与随拍收在下面，需要单独摆出来的证书、录取直接摊开。</p></section>{''.join(blocks) or '<p class="empty-state">还没有记录。</p>'}'''
     (OUT / "personal.html").write_text(layout("个人区域", personal_page, active="personal"), encoding="utf-8")
 
     about = f'''<section class="page-hero" aria-labelledby="about-heading"><p class="eyebrow">ABOUT THE BLOG</p><h1 id="about-heading">关于博客</h1><p class="lede">这里是 {escape(SITE['author'])} 的个人站，也是我给自己留的账本。</p></section>
