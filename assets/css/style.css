@@ -162,6 +162,12 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .teaser-body h2 { margin-bottom: 6px; }
 .teaser-body > p { margin-bottom: 10px; color: var(--muted); font-size: .875rem; line-height: 1.9; }
 .prose figure { margin: 26px 0; }
+.photo-gallery { columns: 2; column-gap: 14px; }
+.prose .photo-gallery figure { margin: 0 0 14px; break-inside: avoid; }
+.photo-gallery a { display: block; }
+@media (max-width: 760px) {
+  .photo-gallery { columns: 1; }
+}
 .prose figure img { display: block; width: 100%; border-radius: 10px; }
 .prose figcaption { margin-top: 10px; color: var(--muted); font-size: .875rem; line-height: 1.8; }
 @media (max-width: 760px) {

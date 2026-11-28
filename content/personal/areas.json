@@ -1,4 +1,10 @@
 {
+  "beijing": {
+    "name": "北京",
+    "caption": "红墙 · 白塔 · 暮色",
+    "intro": "红墙、白塔与湖边的暮色。",
+    "cover": "beijing/photo-01.jpg"
+  },
   "qingdao": {
     "name": "青岛",
     "caption": "崂山 · 玉兰 · 山门外的风",

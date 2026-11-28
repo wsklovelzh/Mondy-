@@ -90,8 +90,15 @@ class WebsiteTests(unittest.TestCase):
             with self.subTest(source=source.name):
                 page = (OUT / "personal" / f"{source.stem}.html").read_text(encoding="utf-8")
                 self.assertIn('<article class="prose">', page)
-                self.assertIn('返回青岛', page)
+                meta = json.loads(re.fullmatch(r"---\n(.*?)\n---\n(.*)", source.read_text(encoding="utf-8-sig"), re.S).group(1))
+                self.assertIn(f'href="../areas/{meta["area"]}.html"', page)
                 self.assertIn('<figure>', page)
+
+    def test_beijing_gallery_contains_all_supplied_photos(self):
+        page = (OUT / "personal/2026-11-28-beijing-photos.html").read_text(encoding="utf-8")
+        self.assertEqual(page.count('<figure>'), 17)
+        self.assertIn('areas/beijing.html', (OUT / "personal.html").read_text(encoding="utf-8"))
+        self.assertIn('2026-11-28-beijing-photos.html', (OUT / "areas/beijing.html").read_text(encoding="utf-8"))
 
     def test_math_article_keeps_latex_and_loads_katex(self):
         page = (OUT / "projects/2026-11-27-mecanum-kinematics.html").read_text(encoding="utf-8")
