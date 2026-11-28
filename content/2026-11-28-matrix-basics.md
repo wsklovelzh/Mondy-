@@ -1,7 +1,7 @@
 ---
 {
   "title": "矩阵与矩阵运算",
-  "summary": "从矩阵是什么、怎么加减乘、怎么转置，到逆矩阵的定义和几条运算规律。例子都是 2×2、3×3，能手算。",
+  "summary": "从矩阵是什么、怎么加减乘、怎么转置，到逆矩阵的定义和几条运算规律，最后用线性变换解释乘法为什么这么算。例子都是 2×2、3×3，能手算。",
   "kind": "笔记",
   "tags": ["线性代数", "矩阵"],
   "example": false
@@ -81,7 +81,7 @@ $$\begin{pmatrix}1&2\\3&4\end{pmatrix}\begin{pmatrix}5&6\\7&8\end{pmatrix}=\begi
 - $AB$ 的第 $j$ 列，等于 $A$ 乘 $B$ 的第 $j$ 列；
 - $AB$ 的第 $i$ 行，等于 $A$ 的第 $i$ 行乘 $B$。
 
-矩阵乘法为什么是这个样子，点积视角只是其中一种解释。知乎上这个讨论说得比我清楚，值得看完再往下：[矩阵乘法的本质是什么？](https://www.zhihu.com/question/21351965)
+矩阵乘法为什么是这个样子，先记住行乘列能算就行。第 4 节换个角度，从线性变换把这件事再说一遍；知乎上这篇讨论讲的就是这一层，可以对着看：[矩阵乘法的本质是什么？](https://www.zhihu.com/question/21351965)
 
 写代码时注意，numpy 里 `A @ B` 才是矩阵乘法，`A * B` 是逐元素相乘。两个都不报错，但结果完全是两回事。
 
@@ -128,3 +128,53 @@ $$A=\begin{pmatrix}a&b\\c&d\end{pmatrix}\quad\Longrightarrow\quad A^{-1}=\frac{1
 最后这条和转置的关系，推坐标变换的时候经常用得上。
 
 实际算的时候别手写求逆。解 $Ax=b$ 用 `np.linalg.solve(A, b)`，比先算 $A^{-1}$ 再乘要稳，也快。
+
+## 4 矩阵作为线性变换
+
+前面一直在讲怎么算，这一节说为什么长这样。
+
+线性变换就是把向量变成向量，并且保持加法和数乘：
+
+$$T(\alpha x+\beta y)=\alpha T(x)+\beta T(y)$$
+
+这个条件很强，强到只要知道基向量被送到哪，整个变换就定了。二维里任取 $x=x_1e_1+x_2e_2$：
+
+$$T(x)=x_1T(e_1)+x_2T(e_2)$$
+
+把 $T(e_1)$、$T(e_2)$ 当作两列排成一个矩阵 $A$，上面这个式子就是 $T(x)=Ax$。
+
+所以矩阵的第 $j$ 列不是随便排的，它就是 $e_j$ 被送到的地方。
+
+举个例子，$A=\begin{pmatrix}2&1\\0&1\end{pmatrix}$：
+
+$$Ae_1=\begin{pmatrix}2\\0\end{pmatrix},\qquad Ae_2=\begin{pmatrix}1\\1\end{pmatrix}$$
+
+$e_1$ 被横着拉长了一倍，$e_2$ 往右上斜过去。单位方格被压成一个平行四边形，面积从 1 变成 2，这个 2 就是 $\det A$，下一篇再算。
+
+复合两个变换就是矩阵乘法。先做 $B$ 再做 $A$，整体作用在 $x$ 上是 $A(Bx)=(AB)x$，所以“接起来”对应“乘起来”。这条一成立，前面那些性质就都有了来由：
+
+- 顺序有意义，一般 $AB\neq BA$：先转再拉，和先拉再转，结果不一样；
+- 结合律天然成立：三个变换接起来，先接前两个还是后两个，不影响最终映射；
+- $(AB)^{-1}=B^{-1}A^{-1}$：撤销要倒着来，先撤 $A$ 再撤 $B$。
+
+行乘列那套点积，只是“把结果算出来”的办法：要 $Ax$ 的第 $i$ 个分量，就拿 $A$ 的第 $i$ 行去点乘 $x$。计算规则和几何意义是两件事，知乎上那篇讨论一直讲的就是后者。
+
+旋转是最常见的例子：
+
+$$R(\theta)=\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}$$
+
+它的第一列 $(\cos\theta,\ \sin\theta)^T$ 就是 $e_1$ 转过去的方向，取 $\theta=90^\circ$ 得
+
+$$R(90^\circ)=\begin{pmatrix}0&-1\\1&0\end{pmatrix},\qquad R(90^\circ)\begin{pmatrix}x\\y\end{pmatrix}=\begin{pmatrix}-y\\x\end{pmatrix}$$
+
+麦轮那篇里 $\omega\times r_i$ 展开出来的 $(-\omega y_i,\ \omega x_i)$ 就是这个矩阵乘上 $r_i$ 再乘 $\omega$。叉积那套写法背后，其实是一个 90° 旋转。
+
+代码里验证一下很快：
+
+```python
+import numpy as np
+
+R = np.array([[0, -1], [1, 0]])
+print(R @ np.array([1, 0]))   # [0 1]，e1 转到了 y 轴
+print(R @ np.array([0, 1]))   # [-1 0]
+```
