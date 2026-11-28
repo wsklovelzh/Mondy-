@@ -1,18 +1,21 @@
 {
   "beijing": {
     "name": "北京",
+    "group": "daily",
     "caption": "红墙 · 白塔 · 暮色",
     "intro": "红墙、白塔与湖边的暮色。",
     "cover": "beijing/photo-01.jpg"
   },
   "qingdao": {
     "name": "青岛",
+    "group": "daily",
     "caption": "崂山 · 玉兰 · 山门外的风",
     "intro": "崂山的红牌上写着想去的地方，山下的玉兰开在蓝得发亮的天空里。这一趟没做别的，只许了愿，抬了很久的头。",
     "cover": "qingdao/laoshan-wish.jpg"
   },
   "honors": {
     "name": "荣誉",
+    "group": "honors",
     "caption": "电赛 · 建模 · 蓝桥杯 · 拟录取",
     "intro": "本科阶段留下来的几张纸：两个国二、一个省一，还有一张中国海洋大学的待录取通知。名次是结果，过程在别处。"
   }

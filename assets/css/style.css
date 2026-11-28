@@ -148,6 +148,9 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .area-body h2 { margin-bottom: 8px; }
 .area-body p { margin-bottom: 12px; color: var(--muted); font-size: .875rem; line-height: 1.9; }
 .area-count { color: var(--accent); font-size: .875rem; }
+.area-group + .area-group { margin-top: 40px; padding-top: 34px; border-top: 1px solid var(--line); }
+.area-group .section-heading { margin-bottom: 4px; }
+.group-note { margin: 0 0 20px; color: var(--muted); font-size: .875rem; line-height: 1.9; }
 .area-banner { position: relative; border-radius: 14px; overflow: hidden; isolation: isolate; margin-bottom: 22px; background: #faedf1; }
 .area-banner img { display: block; width: 100%; height: auto; }
 .area-banner.plain { display: flex; align-items: center; min-height: 150px; background: linear-gradient(120deg, #fff0f4, #eef4fb 70%); }

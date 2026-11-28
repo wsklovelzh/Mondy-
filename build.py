@@ -36,6 +36,12 @@ SECTIONS = {
 }
 KINDS = ("笔记", "项目", "复盘")
 
+# 个人区域下面再分两类：日常（出门、随拍）与荣誉（证书、录取）。
+GROUPS = {
+    "daily": ("日常", "出门拍的照片、顺手记下的日子，按地方或由头各占一个分区。"),
+    "honors": ("荣誉", "证书、录取这类需要单独摆出来看的东西。"),
+}
+
 INTRO = SITE.get("intro") or [SITE["description"]]
 SITE_TAGS = SITE.get("tags") or "个人站"
 
@@ -154,12 +160,13 @@ def project_row(post):
     return f'''<article class="project-row"><div class="entry-meta"><time datetime="{post['date']}">{post['date'].replace('-', '.')}</time>{tags_html(post["tags"])}</div><h2><a href="./{post['url']}">{title}</a></h2><p>{escape(post['summary'])}</p><a class="read-link" href="./{post['url']}" aria-label="阅读：{title}">阅读全文</a></article>'''
 
 
-def area_card(area, prefix="./"):
+def area_card(area, prefix="./", show_title=True):
     if area.get("cover"):
         media, plain = (f'<img src="{prefix}assets/{escape(thumb(area["cover"]))}" alt="{escape(area["name"])}" width="760" height="570" loading="lazy">', '')
     else:
         media, plain = ('', ' no-cover')
-    return f'''<a class="area-card{plain}" href="{prefix}areas/{area['slug']}.html">{media}<div class="area-body"><h2>{escape(area['name'])}</h2><p>{escape(area['intro'])}</p><span class="area-count">{area['count']} 篇记录 · {escape(area['caption'])}</span></div></a>'''
+    title = f'<h2>{escape(area["name"])}</h2>' if show_title else ''
+    return f'''<a class="area-card{plain}" href="{prefix}areas/{area['slug']}.html">{media}<div class="area-body">{title}<p>{escape(area['intro'])}</p><span class="area-count">{area['count']} 篇记录 · {escape(area['caption'])}</span></div></a>'''
 
 
 def area_entry(post):
@@ -235,8 +242,14 @@ def build():
         body = f'''<div class="article-page"><a class="back-link" href="../areas/{post['area_slug']}.html">返回{escape(post['area']['name'])}</a><header class="article-header"><p class="eyebrow">{escape(post['area']['name'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header><article class="prose">{post['body']}</article><nav class="article-nav" aria-label="返回分区"><a href="../areas/{post['area_slug']}.html"><span>分区</span>{escape(post['area']['name'])}</a><a href="../personal.html"><span>索引</span>个人区域</a></nav></div>'''
         (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active="personal", description=post["summary"], math=post["math"]), encoding="utf-8")
 
-    area_cards = ''.join(area_card(area) for area in areas) or '<p class="empty-state">还没有记录，先从一座城市开始。</p>'
-    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。一个地方、或者一件值得记住的事，各占一个分区：旅行、荣誉、随手拍下的光景都算。</p></section><div class="area-grid">{area_cards}</div>'''
+    blocks = []
+    for key, (title, note) in GROUPS.items():
+        items = [area for area in areas if area.get("group", "daily") == key]
+        if not items:
+            continue
+        cards = ''.join(area_card(area, show_title=not (len(items) == 1 and items[0]["name"] == title)) for area in items)
+        blocks.append(f'''<section class="area-group" aria-labelledby="group-{key}"><div class="section-heading"><h2 id="group-{key}">{title}</h2><p>{len(items)} 个分区</p></div><p class="group-note">{escape(note)}</p><div class="area-grid">{cards}</div></section>''')
+    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。日常的出门与随拍一类，需要单独摆出来的证书、录取一类，各占一个分区。</p></section>{''.join(blocks) or '<p class="empty-state">还没有记录。</p>'}'''
     (OUT / "personal.html").write_text(layout("个人区域", personal_page, active="personal"), encoding="utf-8")
 
     about = f'''<section class="page-hero" aria-labelledby="about-heading"><p class="eyebrow">ABOUT THE BLOG</p><h1 id="about-heading">关于博客</h1><p class="lede">这里是 {escape(SITE['author'])} 的个人站，也是我给自己留的账本。</p></section>
