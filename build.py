@@ -161,10 +161,16 @@ def project_row(post):
     return f'''<article class="project-row"><div class="entry-meta"><time datetime="{post['date']}">{post['date'].replace('-', '.')}</time>{tags_html(post["tags"])}</div><h2><a href="./{post['url']}">{title}</a></h2><p>{escape(post['summary'])}</p><a class="read-link" href="./{post['url']}" aria-label="阅读：{title}">阅读全文</a></article>'''
 
 
-def record_card(post, label=None, prefix="./"):
-    date = post["date"].replace("-", ".")
-    eyebrow = f"{escape(label)} · {date}" if label else date
-    return f'''<a class="record-card" href="{prefix}{post['url']}"><img src="{prefix}assets/{escape(thumb(post['cover']))}" alt="{escape(post['title'])}" width="760" height="570" loading="lazy"><div class="record-body"><p class="record-eyebrow">{eyebrow}</p><h2>{escape(post['title'])}</h2><p>{escape(post['summary'])}</p><span class="read-link">阅读全文 →</span></div></a>'''
+def group_card(key, title, items, prefix="./"):
+    """个人区域索引上每个分组一张卡：最新一张图 + 里面有什么 + 进入。"""
+    latest = items[0]
+    names = '、'.join(post["title"] for post in items)
+    return f'''<a class="group-card" href="{prefix}groups/{key}.html"><img src="{prefix}assets/{escape(thumb(latest['cover']))}" alt="{escape(title)}" width="760" height="570" loading="lazy"><div class="group-body"><h2>{escape(title)}</h2><p>{escape(names)}</p><span class="group-foot"><span class="group-count">{len(items)} 篇记录 · 最近 {latest['date'].replace('-', '.')}</span><span class="read-link">进入 →</span></span></div></a>'''
+
+
+def record_row(post, prefix="../"):
+    title = escape(post["title"])
+    return f'''<article class="record-row"><a class="record-thumb" href="{prefix}{post['url']}"><img src="{prefix}assets/{escape(thumb(post['cover']))}" alt="{title}" width="760" height="570" loading="lazy"></a><div class="record-text"><p class="record-eyebrow">{escape(post['area']['name'])} · {post['date'].replace('-', '.')}</p><h2><a href="{prefix}{post['url']}">{title}</a></h2><p>{escape(post['summary'])}</p><a class="read-link" href="{prefix}{post['url']}">阅读全文 →</a></div></article>'''
 
 
 def section_card(title, intro, count, latest, href, unit="篇"):
@@ -178,21 +184,22 @@ def build():
     by_section = {key: [post for post in posts if post["section"] == key] for key in SECTIONS}
 
     OUT.mkdir(exist_ok=True)
-    for folder in ("notes", "projects", "personal"):
+    for folder in ("notes", "projects", "personal", "groups"):
         if (OUT / folder).exists():
             shutil.rmtree(OUT / folder)
         (OUT / folder).mkdir()
-    # 旧的 /areas/<slug>.html 链接已经对外发过，保留一个跳转回个人区域
+    # 旧的 /areas/<slug>.html 链接已经对外发过，跳到它所属的分组页
     areas_dir = OUT / "areas"
     if areas_dir.exists():
         shutil.rmtree(areas_dir)
     areas_dir.mkdir()
     for slug, meta in AREAS.items():
+        target = f'../groups/{meta.get("group", "daily")}.html'
         redirect = (f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
-                    f'<meta http-equiv="refresh" content="0; url=../personal.html">'
-                    f'<link rel="canonical" href="../personal.html"><title>已并入个人区域 · {escape(meta["name"])}</title></head>'
+                    f'<meta http-equiv="refresh" content="0; url={target}">'
+                    f'<link rel="canonical" href="{target}"><title>页面已合并 · {escape(meta["name"])}</title></head>'
                     f'<style>body{{margin:0;padding:56px 32px;font:16px/1.9 "PingFang SC","Microsoft YaHei",sans-serif;color:#303443}}a{{color:#c43662}}</style>'
-                    f'<body><p>「{escape(meta["name"])}」已经并入<a href="../personal.html">个人区域</a>。</p></body></html>')
+                    f'<body><p>「{escape(meta["name"])}」已经并入<a href="{target}">个人区域</a>。</p></body></html>')
         (areas_dir / f"{slug}.html").write_text(redirect, encoding="utf-8")
     shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
 
@@ -234,21 +241,22 @@ def build():
             body = f'''<div class="article-page"><a class="back-link" href="../{key}.html">{meta['back']}</a><header class="article-header"><p class="eyebrow">{escape(post['kind'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header>{notice}<article class="prose">{post['body']}</article><nav class="article-nav" aria-label="相邻文章">{previous}{following}</nav></div>'''
             (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active=key, description=post["summary"], math=post["math"]), encoding="utf-8")
 
-    # 个人区域：日常 / 荣誉两组，组内直接是记录
+    # 个人区域：日常 / 荣誉两组，各自一页；组页里列出这一组的记录
     for key, title, note, items in groups:
+        rows = ''.join(record_row(post) for post in items)
+        body = f'''<div class="article-page"><a class="back-link" href="../personal.html">返回个人区域</a><section class="page-hero" aria-labelledby="group-heading"><p class="eyebrow">PERSONAL / {len(items)} 篇记录</p><h1 id="group-heading">{escape(title)}</h1><p class="lede">{escape(note)}</p></section><div class="record-list">{rows}</div></div>'''
+        (OUT / "groups" / f"{key}.html").write_text(layout(title, body, prefix="../", active="personal", description=note), encoding="utf-8")
+
         for index, post in enumerate(items):
             older = items[index + 1] if index + 1 < len(items) else None
             newer = items[index - 1] if index else None
             previous = f'<a href="./{older["slug"]}.html"><span>较早</span>{escape(older["title"])}</a>' if older else '<span></span>'
             following = f'<a href="./{newer["slug"]}.html"><span>较新</span>{escape(newer["title"])}</a>' if newer else ''
-            body = f'''<div class="article-page"><a class="back-link" href="../personal.html">返回个人区域</a><header class="article-header"><p class="eyebrow">{escape(post['area']['name'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header><article class="prose">{post['body']}</article><nav class="article-nav" aria-label="同组记录">{previous}{following}</nav></div>'''
+            body = f'''<div class="article-page"><a class="back-link" href="../groups/{key}.html">返回{escape(title)}</a><header class="article-header"><p class="eyebrow">{escape(post['area']['name'])} / <time datetime="{post['date']}">{post['date'].replace('-', '.')}</time></p><h1>{escape(post['title'])}</h1><p class="article-summary">{escape(post['summary'])}</p>{tags_html(post["tags"])}</header><article class="prose">{post['body']}</article><nav class="article-nav" aria-label="同组记录">{previous}{following}</nav></div>'''
             (OUT / post["url"]).write_text(layout(post["title"], body, prefix="../", active="personal", description=post["summary"], math=post["math"]), encoding="utf-8")
 
-    blocks = []
-    for key, title, note, items in groups:
-        cards = ''.join(record_card(post, label=None if post['area']['name'] == title else post['area']['name']) for post in items)
-        blocks.append(f'''<section class="area-group" aria-labelledby="group-{key}"><div class="section-heading"><h2 id="group-{key}">{title}</h2><p>{len(items)} 篇记录</p></div><p class="group-note">{escape(note)}</p><div class="record-grid">{cards}</div></section>''')
-    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。日常的出门与随拍、需要单独摆出来的证书和录取，都按记录一篇篇排开。</p></section>{''.join(blocks) or '<p class="empty-state">还没有记录。</p>'}'''
+    cards = ''.join(group_card(key, title, items) for key, title, note, items in groups)
+    personal_page = f'''<section class="page-hero" aria-labelledby="personal-heading"><p class="eyebrow">PERSONAL</p><h1 id="personal-heading">个人区域</h1><p class="lede">学习之外的日子也留在这里。日常的出门与随拍、需要单独摆出来的证书和录取，分成两组，每组一页。</p></section><div class="group-grid">{cards or '<p class="empty-state">还没有记录。</p>'}</div>'''
     (OUT / "personal.html").write_text(layout("个人区域", personal_page, active="personal"), encoding="utf-8")
 
     about = f'''<section class="page-hero" aria-labelledby="about-heading"><p class="eyebrow">ABOUT THE BLOG</p><h1 id="about-heading">关于博客</h1><p class="lede">这里是 {escape(SITE['author'])} 的个人站，也是我给自己留的账本。</p></section>

@@ -80,31 +80,43 @@ class WebsiteTests(unittest.TestCase):
                 self.assertIn('<article class="prose">', page)
                 self.assertIn('返回', page)
 
-    def test_personal_area_lists_every_record(self):
+    def test_personal_area_shows_one_card_per_group(self):
         index = (OUT / "personal.html").read_text(encoding="utf-8")
-        self.assertIn('id="group-daily"', index)
-        self.assertIn('id="group-honors"', index)
-        self.assertLess(index.index('group-daily'), index.index('group-honors'), '日常分组应排在荣誉之前')
-        records = sorted((ROOT / "content" / "personal").glob("*.md"))
-        self.assertEqual(index.count('class="record-card"'), len(records), '每篇个人记录都应有一张卡')
-        for source in records:
+        self.assertEqual(index.count('class="group-card"'), 2, '个人区域只有日常、荣誉两张卡')
+        self.assertIn('groups/daily.html', index)
+        self.assertIn('groups/honors.html', index)
+        self.assertLess(index.index('groups/daily.html'), index.index('groups/honors.html'), '日常分组应排在荣誉之前')
+
+    def test_group_pages_list_their_records(self):
+        daily = (OUT / "groups/daily.html").read_text(encoding="utf-8")
+        honors = (OUT / "groups/honors.html").read_text(encoding="utf-8")
+        self.assertIn('personal/2026-11-28-beijing-photos.html', daily)
+        self.assertIn('personal/2026-11-27-qingdao-laoshan.html', daily)
+        self.assertIn('personal/2026-11-28-competition-awards.html', honors)
+        self.assertIn('personal/2026-09-24-graduate-admission.html', honors)
+        self.assertNotIn('qingdao-laoshan', honors, '荣誉页只放荣誉记录')
+
+    def test_each_personal_record_links_back_to_its_group(self):
+        for source in (ROOT / "content" / "personal").glob("*.md"):
             with self.subTest(source=source.name):
-                self.assertIn(f'personal/{source.stem}.html', index)
                 page = (OUT / "personal" / f"{source.stem}.html").read_text(encoding="utf-8")
                 self.assertIn('<article class="prose">', page)
-                self.assertIn('返回个人区域', page)
-                self.assertIn('<figure', page)
+                self.assertIn('class="back-link"', page)
+                meta = json.loads(re.fullmatch(r"---\n(.*?)\n---\n(.*)", source.read_text(encoding="utf-8-sig"), re.S).group(1))
+                group = json.loads((ROOT / "content/personal/areas.json").read_text(encoding="utf-8"))[meta["area"]].get("group", "daily")
+                self.assertIn(f'../groups/{group}.html', page)
 
-    def test_old_area_urls_redirect_to_personal(self):
-        for slug in ("beijing", "qingdao", "honors"):
+    def test_old_area_urls_redirect_to_their_group(self):
+        targets = {"beijing": "daily", "qingdao": "daily", "honors": "honors"}
+        for slug, group in targets.items():
             with self.subTest(slug=slug):
                 stub = (OUT / "areas" / f"{slug}.html").read_text(encoding="utf-8")
-                self.assertIn('url=../personal.html', stub)
+                self.assertIn(f'url=../groups/{group}.html', stub)
 
     def test_beijing_gallery_contains_all_supplied_photos(self):
         page = (OUT / "personal/2026-11-28-beijing-photos.html").read_text(encoding="utf-8")
         self.assertEqual(page.count('<figure>'), 17)
-        self.assertIn('personal/2026-11-28-beijing-photos.html', (OUT / "personal.html").read_text(encoding="utf-8"))
+        self.assertIn('personal/2026-11-28-beijing-photos.html', (OUT / "groups/daily.html").read_text(encoding="utf-8"))
 
     def test_math_article_keeps_latex_and_loads_katex(self):
         page = (OUT / "projects/2026-11-27-mecanum-kinematics.html").read_text(encoding="utf-8")

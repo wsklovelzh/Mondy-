@@ -140,12 +140,19 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .page-hero { padding: 18px 4px 30px; }
 .page-hero h1 { margin-bottom: 14px; }
 .lede { color: var(--muted); line-height: 1.9; max-width: 62ch; }
-.record-grid { display: grid; gap: 14px; padding-bottom: 8px; }
-.record-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: center; padding: 14px 18px 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: white; }
-.record-card:hover { border-color: #f0c3d2; }
-.record-card img { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 10px; }
-.record-body h2 { margin: 0 0 8px; }
-.record-body > p { margin-bottom: 12px; color: var(--muted); font-size: .875rem; line-height: 1.9; }
+.group-grid { display: grid; gap: 14px; padding-bottom: 8px; }
+.group-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: center; padding: 14px 18px 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+.group-card:hover { border-color: #f0c3d2; }
+.group-card img { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 10px; }
+.group-body h2 { margin: 0 0 8px; }
+.group-body > p { margin-bottom: 12px; color: var(--muted); font-size: .875rem; line-height: 1.9; }
+.group-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.group-count { color: var(--accent); font-size: .875rem; }
+.record-list { border-top: 1px solid var(--line); }
+.record-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.record-thumb img { display: block; width: 100%; height: 180px; object-fit: cover; border-radius: 10px; }
+.record-text h2 { margin: 6px 0 8px; }
+.record-text > p { margin-bottom: 10px; color: var(--muted); line-height: 1.9; }
 .record-eyebrow { margin-bottom: 6px; color: var(--muted); font-size: .875rem; }
 .area-group + .area-group { margin-top: 40px; padding-top: 34px; border-top: 1px solid var(--line); }
 .area-group .section-heading { margin-bottom: 4px; }
@@ -210,6 +217,8 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
   .section-grid { grid-template-columns: 1fr; gap: 12px; }
   .section-card { padding: 18px 18px 20px; }
   .bio { margin-bottom: 32px; }
-  .record-card { grid-template-columns: 1fr; gap: 12px; padding: 12px; }
-  .record-card img { height: 180px; }
+  .group-card { grid-template-columns: 1fr; gap: 12px; padding: 12px; }
+  .record-row { grid-template-columns: 1fr; gap: 14px; }
+  .group-card img { height: 180px; }
+  .record-thumb img { height: 200px; }
 }
